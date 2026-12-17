@@ -41,8 +41,12 @@ get_fw_type() {
 platform_test(){
 	local LINUX_VER=$(uname -r|awk -F"." '{print $1$2}')
 	local ARCH=$(uname -m)
-	if [ -d "/koolshare" -a -f "/usr/bin/skipd" -a "${LINUX_VER}" -ge "41" ];then
-		echo_date 机型："${MODEL} ${FW_TYPE_NAME} 符合安装要求，开始安装插件！"
+	# hnd/axhnd 为 4.1+ 内核；arm384（斐讯 K3 等 BCM4708/4709 armv7l）为 2.6.36
+	local PLATFORM_OK=0
+	[ "${LINUX_VER}" -ge 41 ] && PLATFORM_OK=1
+	[ "${LINUX_VER}" -eq 26 ] && PLATFORM_OK=1
+	if [ -d "/koolshare" -a -f "/usr/bin/skipd" -a "${PLATFORM_OK}" = "1" ];then
+		echo_date 机型："${MODEL} ${FW_TYPE_NAME} (${ARCH}) 符合安装要求，开始安装插件！"
 	else
 		exit_install 1
 	fi
@@ -71,7 +75,7 @@ exit_install(){
 	local state=$1
 	case $state in
 		1)
-			echo_date "本插件适用于【koolshare 梅林改/官改 hnd/axhnd/axhnd.675x】固件平台！"
+			echo_date "本插件适用于【koolshare 梅林改/官改 hnd/axhnd/axhnd.675x】以及【arm384（斐讯 K3 等 armv7l）】固件平台！"
 			echo_date "你的固件平台不能安装！！!"
 			echo_date "本插件支持机型/平台：https://github.com/koolshare/rogsoft#rogsoft"
 			echo_date "退出安装！"
