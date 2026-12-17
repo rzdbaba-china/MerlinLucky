@@ -9,7 +9,27 @@ https://github.com/gdy666/lucky
 
 ## 机型支持
 
-在asuswrt为基础的固件上，插件目前支持HND和MTK和QCA架构的路由器
+在asuswrt为基础的固件上，插件目前支持HND和MTK和QCA架构的路由器；armv7l 的 armsoft 机型（如斐讯 K3 刷梅林 384/386）也在支持范围内。
+
+## 安装包怎么选
+
+每次发版都会同时产出两个安装包，内容完全一致，只有 `.valid`（软件中心的平台白名单）不同：
+
+| 机型 | 安装包 | `.valid` |
+| --- | --- | --- |
+| 386 梅林 armv7（hnd / qca / mtk / ipq32 / ipq64，如 AX88U、AX86U、AX3000 等） | `MerlinLucky_v<版本>_armv7.tar.gz` | `hnd` `qca` `mtk` `ipq32` `ipq64` |
+| 斐讯 K3 等 armsoft 384/386（armv7l，内核 2.6.x） | `MerlinLucky_v<版本>_k3.tar.gz` | `arm384` |
+
+两个包用同一个 `install.sh`，它同时接受 4.1+ 与 2.6.x 内核；k3 包的 md5 见 Release 里的 `md5sum.txt`（离线安装不做 md5 校验，不影响安装）。
+
+## 本地打包
+
+```bash
+python3 build.py --version 2.0.5     # 出两个包，并回写 config.json.js 的 version/md5、lucky/version
+python3 build.py --check             # 只校验已有的包（结构 / CRLF / 执行位 / md5）
+```
+
+打 tag（`v2.0.5`）后 CI 会用同一个脚本出两个包并自动建 Release。脚本打包时会把文本文件强制转成 LF，所以 Windows 工作区的 `core.autocrlf=true` 不会再污染安装包。
 
 
 ---

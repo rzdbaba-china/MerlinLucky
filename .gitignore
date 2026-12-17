@@ -1,0 +1,5 @@
+*.tar.gz
+md5sum.txt
+__pycache__/
+_stage/
+_chk/

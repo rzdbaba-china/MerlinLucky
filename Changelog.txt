@@ -1,5 +1,10 @@
 KoolCenter Lucky Changelog
 ===========================================
+2.0.5
+   - update     打包改为双包产出：每次发版同时生成 armv7（386 梅林）与 k3（armsoft 384）两个安装包，只有 .valid 不同
+   - update     build.py 重写为跨平台打包脚本，打包时强制文本文件为 LF，并校验结构 / CRLF / 执行位；CI 与本地共用同一脚本
+   - update     CI 发布同时上传两个安装包与 md5sum.txt，并支持手动触发（workflow_dispatch）
+
 2.0.4
    - update     新增 arm384 平台支持（斐讯 K3 等 BCM4708/4709 armv7l 机型，内核 2.6.36），.valid 增加 arm384，安装校验同时接受 4.1+ 与 2.6.x 内核
    - fix        包内文本文件改为 LF 换行（此前在 Windows 上打包会把 CRLF 带进包里，路由器上执行 install.sh / lucky_config.sh 会报错）
