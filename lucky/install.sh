@@ -93,6 +93,55 @@ dbus_nset(){
 	fi
 }
 
+free_kb(){
+	df -k "$1" 2>/dev/null | awk 'NR==2{print $4}' | grep -E '^[0-9]+$'
+}
+
+size_kb(){
+	du -sk "$1" 2>/dev/null | awk '{print $1}' | grep -E '^[0-9]+$'
+}
+
+space_report(){
+	local free=$(free_kb /koolshare)
+	echo_date "/jffs 可用：${free:-未知}KB"
+	echo_date "占用排行（/koolshare 一级目录）："
+	du -sk /koolshare/* 2>/dev/null | sort -rn | head -5 | while read kb path; do
+		echo_date "  ${kb}KB  ${path}"
+	done
+}
+
+# 安装前空间检查：按"旧内核将被替换"计算真实需求，空间不够时不动旧内核直接退出
+ensure_space(){
+	local src="/tmp/${module}/bin/lucky"
+	local need old free after
+	if [ ! -f "${src}" ];then
+		echo_date "❌ 安装包内未找到内核文件，安装中止"
+		exit_install 1
+	fi
+	need=$(size_kb "${src}"); [ -z "${need}" ] && need=0
+	old=$(size_kb /koolshare/bin/lucky); [ -z "${old}" ] && old=0
+	free=$(free_kb /koolshare); [ -z "${free}" ] && free=0
+	after=$((free + old - need))
+	echo_date "内核 ${need}KB，旧内核 ${old}KB，可用 ${free}KB，替换后约剩 ${after}KB"
+	if [ "${after}" -lt 1024 ];then
+		echo_date "空间偏紧，清理可回收的临时文件..."
+		rm -f /tmp/lucky*.tar.gz /tmp/*.tar.gz 2>/dev/null
+		rm -f /koolshare/bin/lucky.bak /koolshare/bin/lucky.old 2>/dev/null
+		free=$(free_kb /koolshare); [ -z "${free}" ] && free=0
+		after=$((free + old - need))
+		echo_date "清理后可用 ${free}KB，替换后约剩 ${after}KB"
+		if [ "${after}" -lt 1024 ];then
+			echo_date "❌ /jffs 空间不足，已保持原插件不变（未删除旧内核）"
+			echo_date "需要约 ${need}KB，替换后至少还要留 1024KB"
+			space_report
+			echo_date "可清理 /jffs 后重试，或改用更小的内核（xiaojv 精简版约 13.5MB）"
+			exit_install 1
+		fi
+	fi
+	# 空间确认够用后再删旧内核，保证峰值只占一份内核
+	rm -f /koolshare/bin/lucky
+}
+
 install_now() {
 	# default value
 	local TITLE="Lucky"
@@ -116,16 +165,20 @@ install_now() {
 
 	# create ddns-go config dirctory
 	mkdir -p /koolshare/configs/lucky
-	
+
+	# 空间检查（同时删掉旧内核，避免新旧两份并存）
+	ensure_space
+
 	# remove some files first, old file should be removed, too
 	find /koolshare/init.d/ -name "*lucky*" | xargs rm -rf
 	rm -rf /koolshare/scripts/lucky*.sh 2>/dev/null
 	rm -rf /koolshare/scripts/*lucky.sh 2>/dev/null
-	rm -rf /koolshare/bin/lucky 2>/dev/null
 
 	# isntall file
 	echo_date "安装插件相关文件..."
-	cp -rf /tmp/${module}/bin/lucky /koolshare/bin/
+	if ! mv -f /tmp/${module}/bin/lucky /koolshare/bin/lucky 2>/dev/null; then
+		cp -f /tmp/${module}/bin/lucky /koolshare/bin/lucky && rm -f /tmp/${module}/bin/lucky
+	fi
 	if [ "$lucky_install" != "1" ];then
 	cp -rf /tmp/${module}/bin/lucky_base.lkcf /koolshare/configs/lucky/
   fi
@@ -170,7 +223,8 @@ install_now() {
 	fi
 
 	# finish
-	echo_date "${TITLE}插件安装完毕！"
+	sync
+	echo_date "${TITLE}插件安装完毕！/jffs 剩余可用 $(free_kb /koolshare)KB"
 	exit_install
 }
 
