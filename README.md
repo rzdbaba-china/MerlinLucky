@@ -58,3 +58,13 @@ if [ "${aicloud_enable}" == "1" ];then
 	service restart_webdav
 fi
 ```
+
+
+## 自测
+
+```bash
+sh tests/selftest_install.sh          # 沙盒里把两个包各装一遍（不碰真实系统）
+python3 build.py --check              # 校验已有安装包：结构 / CRLF / 执行位 / md5
+```
+
+selftest 用假的 /koolshare、假的 uname/nvram/dbus/df 跑真实 install.sh，覆盖：k3 包 + 内核 2.6.36 正常安装、armv7 包 + 内核 4.1 正常安装、内核 3.2 拒绝安装、空间不足时保留旧内核中止（共 25 项断言）。
