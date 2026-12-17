@@ -146,7 +146,7 @@ install_now() {
 	# dbus value
 	echo_date "设置插件默认参数..."
 	dbus set lucky_version="${PLVER}"
-	dbus set lucky_binary="3.8.1"
+	dbus set lucky_binary="3.10.0"
 	dbus set softcenter_module_lucky_version="${PLVER}"
 	dbus set softcenter_module_lucky_install="1"
 	dbus set softcenter_module_lucky_name="${module}"
